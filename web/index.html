@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MiMo Content Machine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .gradient-bg { background: linear-gradient(135deg, #0f0f0f 0%, #1a1a2e 50%, #16213e 100%); }
+    .card-glow { box-shadow: 0 0 30px rgba(99, 102, 241, 0.1); }
+    .platform-card { transition: all 0.2s ease; }
+    .platform-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); }
+    .platform-card.selected { border-color: #6366f1; background: rgba(99, 102, 241, 0.1); }
+    .loading-dots::after { content: ''; animation: dots 1.5s steps(5, end) infinite; }
+    @keyframes dots {
+      0%, 20% { content: ''; }
+      40% { content: '.'; }
+      60% { content: '..'; }
+      80%, 100% { content: '...'; }
+    }
+    .fade-in { animation: fadeIn 0.3s ease-in; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    textarea:focus { outline: none; box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.5); }
+    .copy-btn { transition: all 0.15s ease; }
+    .copy-btn:hover { background: rgba(99, 102, 241, 0.2); }
+    .copy-btn.copied { background: rgba(34, 197, 94, 0.2); color: #22c55e; }
+  </style>
+</head>
+<body class="gradient-bg min-h-screen text-white">
+  <!-- Header -->
+  <header class="border-b border-white/10 backdrop-blur-xl bg-black/20 sticky top-0 z-50">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center text-sm font-bold">M</div>
+        <div>
+          <h1 class="font-bold text-sm">MiMo Content Machine</h1>
+          <p class="text-[10px] text-white/40 uppercase tracking-widest">Powered by Xiaomi MiMo V2.5 Pro</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+        <span class="text-xs text-white/50">Online</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8">
+    <!-- Input Section -->
+    <section class="mb-8">
+      <label class="block text-sm font-medium text-white/70 mb-2">Input</label>
+      <textarea
+        id="inputText"
+        class="w-full h-40 bg-white/5 border border-white/10 rounded-xl p-4 text-sm text-white placeholder-white/30 resize-none"
+        placeholder="Paste artikel, ide, atau apapun di sini...&#10;&#10;Contoh: AI agent bisa menggantikan 10 orang tim marketing. Mereka bisa handle social media, email campaign, analisis data, dan customer support 24/7 tanpa henti."
+      ></textarea>
+      <div class="flex items-center justify-between mt-2">
+        <span id="charCount" class="text-xs text-white/30">0 karakter</span>
+        <span id="tokenEstimate" class="text-xs text-white/30">Est. ~0 tokens</span>
+      </div>
+    </section>
+
+    <!-- Platform Selection -->
+    <section class="mb-8">
+      <label class="block text-sm font-medium text-white/70 mb-3">Platform Target</label>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2" id="platformGrid">
+        <button class="platform-card selected border border-white/10 rounded-xl p-3 text-center cursor-pointer bg-white/5" data-platform="all">
+          <div class="text-lg mb-1">⚡</div>
+          <div class="text-[10px] font-medium">Semua</div>
+        </button>
+        <button class="platform-card border border-white/10 rounded-xl p-3 text-center cursor-pointer bg-white/5" data-platform="twitter">
+          <div class="text-lg mb-1">🐦</div>
+          <div class="text-[10px] font-medium">Twitter/X</div>
+        </button>
+        <button class="platform-card border border-white/10 rounded-xl p-3 text-center cursor-pointer bg-white/5" data-platform="instagram">
+          <div class="text-lg mb-1">📸</div>
+          <div class="text-[10px] font-medium">Instagram</div>
+        </button>
+        <button class="platform-card border border-white/10 rounded-xl p-3 text-center cursor-pointer bg-white/5" data-platform="tiktok">
+          <div class="text-lg mb-1">🎬</div>
+          <div class="text-[10px] font-medium">TikTok</div>
+        </button>
+        <button class="platform-card border border-white/10 rounded-xl p-3 text-center cursor-pointer bg-white/5" data-platform="linkedin">
+          <div class="text-lg mb-1">💼</div>
+          <div class="text-[10px] font-medium">LinkedIn</div>
+        </button>
+        <button class="platform-card border border-white/10 rounded-xl p-3 text-center cursor-pointer bg-white/5" data-platform="newsletter">
+          <div class="text-lg mb-1">📧</div>
+          <div class="text-[10px] font-medium">Newsletter</div>
+        </button>
+        <button class="platform-card border border-white/10 rounded-xl p-3 text-center cursor-pointer bg-white/5" data-platform="telegram">
+          <div class="text-lg mb-1">✈️</div>
+          <div class="text-[10px] font-medium">Telegram</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Generate Button -->
+    <section class="mb-8">
+      <button
+        id="generateBtn"
+        onclick="generate()"
+        class="w-full sm:w-auto px-8 py-3 bg-indigo-500 hover:bg-indigo-600 rounded-xl font-medium text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        Generate Content
+      </button>
+    </section>
+
+    <!-- Loading -->
+    <section id="loadingSection" class="hidden mb-8">
+      <div class="flex items-center gap-3 p-4 bg-white/5 rounded-xl border border-white/10">
+        <div class="animate-spin w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full"></div>
+        <span class="text-sm text-white/70">MiMo sedang berpikir<span class="loading-dots"></span></span>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section id="resultsSection" class="hidden">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-medium text-white/70">Hasil Generate</h2>
+        <span id="resultMeta" class="text-xs text-white/30"></span>
+      </div>
+      <div id="resultsContainer" class="space-y-4"></div>
+    </section>
+
+    <!-- Stats -->
+    <section class="mt-12 pt-8 border-t border-white/10">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-white/5 rounded-xl p-4 border border-white/10">
+          <div class="text-2xl font-bold" id="statGenerated">0</div>
+          <div class="text-xs text-white/40 mt-1">Content Generated</div>
+        </div>
+        <div class="bg-white/5 rounded-xl p-4 border border-white/10">
+          <div class="text-2xl font-bold" id="statTokens">0</div>
+          <div class="text-xs text-white/40 mt-1">Tokens Used</div>
+        </div>
+        <div class="bg-white/5 rounded-xl p-4 border border-white/10">
+          <div class="text-2xl font-bold" id="statPlatforms">6</div>
+          <div class="text-xs text-white/40 mt-1">Platforms</div>
+        </div>
+        <div class="bg-white/5 rounded-xl p-4 border border-white/10">
+          <div class="text-2xl font-bold">MiMo V2.5</div>
+          <div class="text-xs text-white/40 mt-1">AI Model</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 mt-16 py-6">
+    <div class="max-w-5xl mx-auto px-4 text-center text-xs text-white/30">
+      MiMo Content Machine — Powered by Xiaomi MiMo V2.5 Pro
+    </div>
+  </footer>
+
+  <script>
+    // Platform prompts (mirrors the bot.py logic)
+    const PLATFORMS = {
+      twitter: {
+        name: "Twitter/X Thread",
+        icon: "🐦",
+        prompt: "Generate a Twitter/X thread (5-8 tweets). Tweet 1: HOOK (bold claim, max 200 chars). Tweets 2-6: One insight per tweet, short and punchy. Last tweet: CTA + summary. Tone: confident, direct. Match input language."
+      },
+      instagram: {
+        name: "Instagram Caption",
+        icon: "📸",
+        prompt: "Generate an Instagram caption. First line: scroll-stopping hook. Body: 3-5 short paragraphs. End with question for comments. Add 20-30 hashtags. Tone: conversational, authentic. Match input language."
+      },
+      tiktok: {
+        name: "TikTok/Reels Script",
+        icon: "🎬",
+        prompt: "Generate a TikTok/Reels script (60-90s). [0-3s] HOOK: pattern interrupt. [3-15s] CONTEXT. [15-50s] VALUE: main insight step by step. [50-60s] CTA. Include [PAUSE], [SHOW TEXT] cues. Casual, energetic tone. Match input language."
+      },
+      linkedin: {
+        name: "LinkedIn Post",
+        icon: "💼",
+        prompt: "Generate a LinkedIn post. Opening: hook for 'see more'. Short paragraphs. Personal anecdote. End with thought-provoking question. 3-5 hashtags. Professional but human tone. Match input language."
+      },
+      newsletter: {
+        name: "Newsletter",
+        icon: "📧",
+        prompt: "Generate a newsletter section. Compelling intro. Key points with subheadings. One actionable takeaway. Teaser for next edition. Informative, slightly casual tone. Match input language."
+      },
+      telegram: {
+        name: "Telegram Post",
+        icon: "✈️",
+        prompt: "Generate a Telegram channel post. Bold headline with emoji. Concise (200-400 words). Bullet points for takeaways. End with CTA. Use Telegram markdown. Match input language."
+      }
+    };
+
+    let selectedPlatform = "all";
+    let generatedCount = 0;
+    let totalTokens = 0;
+
+    // Character counter
+    const inputEl = document.getElementById("inputText");
+    inputEl.addEventListener("input", () => {
+      const len = inputEl.value.length;
+      document.getElementById("charCount").textContent = `${len} karakter`;
+      document.getElementById("tokenEstimate").textContent = `Est. ~${Math.ceil(len / 4)} tokens input`;
+    });
+
+    // Platform selection
+    document.querySelectorAll(".platform-card").forEach(card => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".platform-card").forEach(c => c.classList.remove("selected"));
+        card.classList.add("selected");
+        selectedPlatform = card.dataset.platform;
+      });
+    });
+
+    // Generate content
+    async function generate() {
+      const text = inputEl.value.trim();
+      if (!text || text.length < 10) {
+        alert("Input minimal 10 karakter");
+        return;
+      }
+
+      const btn = document.getElementById("generateBtn");
+      const loading = document.getElementById("loadingSection");
+      const results = document.getElementById("resultsSection");
+      const container = document.getElementById("resultsContainer");
+
+      btn.disabled = true;
+      loading.classList.remove("hidden");
+      results.classList.add("hidden");
+      container.innerHTML = "";
+
+      const platforms = selectedPlatform === "all"
+        ? Object.keys(PLATFORMS)
+        : [selectedPlatform];
+
+      const startTime = Date.now();
+
+      try {
+        // Call API for each platform
+        const promises = platforms.map(async (platform) => {
+          const p = PLATFORMS[platform];
+          const response = await fetch("/api/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              text: text,
+              platform: platform,
+              prompt: p.prompt
+            })
+          });
+
+          if (!response.ok) throw new Error(`API error: ${response.status}`);
+          const data = await response.json();
+          return { platform, ...p, content: data.content, tokens: data.tokens || 0 };
+        });
+
+        const results = await Promise.all(promises);
+        const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+
+        loading.classList.add("hidden");
+        document.getElementById("resultsSection").classList.remove("hidden");
+        document.getElementById("resultMeta").textContent = `${elapsed}s • ${results.length} platform`;
+
+        let totalT = 0;
+        results.forEach(r => {
+          totalT += r.tokens;
+          container.innerHTML += `
+            <div class="fade-in bg-white/5 border border-white/10 rounded-xl p-5 card-glow">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">${r.icon}</span>
+                  <span class="font-medium text-sm">${r.name}</span>
+                </div>
+                <button onclick="copyContent(this, '${r.platform}')" class="copy-btn px-3 py-1 rounded-lg text-xs text-white/50 border border-white/10">
+                  Copy
+                </button>
+              </div>
+              <div id="content-${r.platform}" class="text-sm text-white/80 whitespace-pre-wrap leading-relaxed">${escapeHtml(r.content)}</div>
+            </div>
+          `;
+        });
+
+        generatedCount += results.length;
+        totalTokens += totalT;
+        document.getElementById("statGenerated").textContent = generatedCount;
+        document.getElementById("statTokens").textContent = formatNumber(totalTokens);
+
+      } catch (err) {
+        loading.classList.add("hidden");
+        alert("Error: " + err.message);
+      }
+
+      btn.disabled = false;
+    }
+
+    function copyContent(btn, platform) {
+      const el = document.getElementById(`content-${platform}`);
+      navigator.clipboard.writeText(el.textContent);
+      btn.textContent = "Copied!";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = "Copy";
+        btn.classList.remove("copied");
+      }, 2000);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatNumber(n) {
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
+      if (n >= 1000) return (n / 1000).toFixed(1) + "K";
+      return n.toString();
+    }
+  </script>
+</body>
+</html>
